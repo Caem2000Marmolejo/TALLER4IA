@@ -61,7 +61,20 @@ def backtracking_search(csp, domains=None, select_variable=None,
         return result
 
     # TODO: Add your code here
-    raise NotImplementedError
+    def expand(assignment):
+        if len(assignment) == len(csp.variables):
+            return assignment
+        v = choose(csp, assignment, domains)
+        valores = ordered(csp, v, assignment, domains)
+        for value in valores:
+            if consistent(v, value, assignment):
+                new_assignment = assignment.copy()
+                new_assignment[v] = value
+                result = search(new_assignment)
+                if result is not None:
+                    return result
+
+        return None
     # FIN DEL BLOQUE DEL ESTUDIANTE
 
     return search({})
@@ -79,7 +92,17 @@ def revise(csp, x, y, domains):
     - Si elimina elementos mientras recorre una lista, itere sobre una copia.
     """
     # TODO: Add your code here
-    raise NotImplementedError
+    revisado = False
+    values_x = list(domains[x])
+    for value_x in values_x:
+        support = False
+        for value_y in domains[y]:
+            if csp.compatible(x, value_x, y, value_y):
+                support = True
+        if not support:
+            domains[x].remove(value_x)
+            revisado = True
+    return revisado
     # FIN DEL BLOQUE DEL ESTUDIANTE
 
 
@@ -94,7 +117,22 @@ def ac3(csp, domains):
     - revise(csp, x, y, domains) retorna si modificó domains[x].
     """
     # TODO: Add your code here
-    raise NotImplementedError
+    for a in csp.variables:
+        if len(domains[a]) == 0:
+            return False
+    queue = deque()
+    for a in csp.variables:
+        for b in csp.neighbors[a]:
+            queue.append((a, b))
+    while len(queue) > 0:
+        a, b = queue.popleft()
+        if revise(csp, a, b, domains):
+            if len(domains[a]) == 0:
+                return False
+            for c in csp.neighbors[a]:
+                if c != b:
+                    queue.append((c, a))
+    return True
     # FIN DEL BLOQUE DEL ESTUDIANTE
 
 
@@ -108,7 +146,33 @@ def select_unassigned_variable(csp, assignment, domains):
       original para los desempates.
     """
     # TODO: Add your code here
-    raise NotImplementedError
+    best_var = None
+    menor = None
+    max_grado = None
+    for x in csp.variables:
+        if x not in assignment:
+            compatible_count = 0
+            for value in domains[x]:
+                if csp.consistent(x, value, assignment):
+                    compatible_count += 1
+            grado = 0
+            for neighbor in csp.neighbors[x]:
+                if neighbor not in assignment:
+                    grado += 1
+            if best_var is None:
+                best_var = x
+                menor = compatible_count
+                max_grado = grado
+            elif compatible_count < menor:
+                best_var = x
+                menor = compatible_count
+                max_grado = grado
+            elif compatible_count == menor and grado > max_grado:
+                best_var = x
+                menor = compatible_count
+                max_grado = grado
+
+    return best_var
     # FIN DEL BLOQUE DEL ESTUDIANTE
 
 
@@ -126,5 +190,29 @@ def order_domain_values(csp, variable, assignment, domains):
       sin modificar los dominios.
     """
     # TODO: Add your code here
-    raise NotImplementedError
+    candidatos = []
+    for valor in domains[variable]:
+        if csp.consistent(variable, valor, assignment):
+            candidatos.append(valor)
+
+    valores = []
+    index = 0
+    for valor in candidatos:
+        conflicts = 0
+        for vecino in csp.neighbors[variable]:
+            if vecino not in assignment:
+                for neighbor_value in domains[vecino]:
+                    if csp.consistent(vecino, neighbor_value, assignment):
+                        if not csp.compatible(variable, valor, vecino, neighbor_value):
+                            conflicts += 1
+        valores.append((conflicts, index, valor))
+        index += 1
+
+    valores.sort()
+
+    result = []
+    for item in valores:
+        result.append(item[2])
+
+    return result
     # FIN DEL BLOQUE DEL ESTUDIANTE
